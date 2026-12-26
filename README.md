@@ -140,6 +140,6 @@ The tests save to a fake Desmos on your own machine. Never test against the real
 
 ## License
 
-No license has been chosen yet, so all rights are reserved.
+[MIT](LICENSE)
 
 This project is not affiliated with Desmos Studio. Saving a graph uses the request that the calculator's Share a Snapshot button sends, which is not a documented API and could change.
