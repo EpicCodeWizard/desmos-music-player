@@ -18,7 +18,7 @@ pub const OVERTONES: usize = 12;
 /// How quickly overtones get weaker, for two kinds of note.
 const DECAYS: [f32; 2] = [0.45, 0.8];
 /// Notes stay above this, as numbers near the limit of an `f32` are slow.
-const LEAST: f32 = 1e-24;
+const LEAST: f32 = 1e-28;
 /// How many sums are worked on at once: 6 rows fill the registers of AVX2.
 const TILES: [usize; 3] = [6, 3, 1];
 
@@ -306,11 +306,6 @@ impl Fit {
                 row.0[lane] = (x + 1e-7) / scale;
             }
         }
-    }
-
-    /// Empties all lanes, for when fewer are used than before.
-    pub fn clear(&mut self) {
-        self.x.fill(EMPTY);
     }
 
     /// The strength of every note in one lane.

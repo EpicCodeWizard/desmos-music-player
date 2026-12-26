@@ -121,7 +121,9 @@ fn show_fit(spectrum: &Grid, scale: f32, shown: &[usize], shapes: &Shapes, plan:
                 }
                 fit.missed(rows.len() / PITCHES)
             })
-            .reduce(|| (0.0, 0.0), |a, b| (a.0 + b.0, a.1 + b.1));
+            .collect::<Vec<_>>()
+            .into_iter()
+            .fold((0.0, 0.0), |a, b| (a.0 + b.0, a.1 + b.1));
         before = round;
         watch(Event::Round { round, rounds: ROUNDS, explained: (1.0 - sums.0 / sums.1) as f32, part: &part });
     }

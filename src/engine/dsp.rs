@@ -11,6 +11,6 @@ mod synth;
 
 pub use analyze::{Analysis, analyze};
 pub use attention::attention;
-pub use listen::{Listener, NEW, listen_exactly};
+pub use listen::{Listener, listen_exactly};
 pub use path::{find_curve, find_curves};
 pub use synth::{line_volume, play_lines};
