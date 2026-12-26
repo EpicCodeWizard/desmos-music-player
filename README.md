@@ -103,7 +103,7 @@ On the live server (Railway, 8 vCPU), these are the times from pressing Convert 
 | Für Elise, 30 s | 12 MB | 3.6 to 3.7 s |
 | Fourth test song, 24 s | 4 MB | 1.5 to 1.7 s |
 
-The page keeps the visualizer up for about 2.5 seconds more before it shows the result. An idle server used 7 to 15 MB of memory.
+The page shows the conversion at a slower speed than it runs, so the result appears a few seconds after that. An idle server used 7 to 15 MB of memory.
 
 The Rust version draws the same one-line graph as the Python prototype for all four test songs, character for character.
 

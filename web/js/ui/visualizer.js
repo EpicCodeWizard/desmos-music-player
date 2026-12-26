@@ -5,7 +5,8 @@ import { $, COLORS } from './dom.js';
 const COLUMNS = 900, BINS = 440;
 const PER = 5, LOW_MIDI = 33;          // the pictures have 5 rows per semitone, from A1
 const CURVE = 84;                      // height of the learning curve under the picture
-const LATEST = 2300;                   // ms the queue may still take once the server is done
+const LATEST = 2300;                   // ms the queue may still take once the server is done, at normal speed
+const SLOW = 2;                        // how many times longer everything stays on screen
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 
 // white paper to dark ink, through blue, as the pixels of an ImageData
@@ -17,7 +18,7 @@ const INK = Uint32Array.from({ length: 256 }, (_, i) => {
 });
 
 let running = false, dirty, box = { width: 0, height: 0 };
-let stage, queues, due, spreadEnd, stageEnd, pace, finished, deadline;
+let stage, queues, due, spreadEnd, stageEnd, pace, began, finished, deadline;
 let steps, picture, before, changed, faint, best, extra, curve, caption;
 
 const say = text => { caption = text; };
@@ -117,6 +118,7 @@ export function watch(message) {
 
 function enter(next, now) {
   if (stage < 0) {
+    began = now;
     $('visualBox').hidden = false;
     $('working').scrollIntoView({ block: 'end', behavior: still.matches ? 'auto' : 'smooth' });
   }
@@ -244,7 +246,7 @@ const resized = new ResizeObserver(([entry]) => {
 /** Waits for the first message to show. */
 export function startVisualizer() {
   stage = -1;
-  pace = 1;
+  pace = SLOW;
   queues = STAGES.map(() => []);
   steps = 1;
   picture = before = best = curve = finished = null;
@@ -256,20 +258,23 @@ export function startVisualizer() {
   requestAnimationFrame(frame);
 }
 
-/** Hurries through what is still queued. Resolves once it has been seen. */
+/** Finishes what is still queued, in SLOW times what the whole show would take at normal speed. Resolves once it has been seen. */
 export function finishVisualizer() {
-  const now = performance.now();
-  const left = Math.max(0, stage < 0 ? 0 : stageEnd - now)
+  const now = performance.now(), shown = stage < 0 ? 0 : now - began;
+  const latest = SLOW * (shown + LATEST) - shown;
+  const left = (stage < 0 ? 0 : Math.max(0, stageEnd - now) / pace)
     + STAGES.reduce((sum, { hold }, i) => sum + (i > stage && queues[i].length ? hold : 0), 0);
-  pace = Math.min(1, LATEST / left);
+  const was = pace;
+  pace = Math.min(SLOW, latest / left);
   if (stage >= 0) {
-    spreadEnd = now + (spreadEnd - now) * pace;
-    stageEnd = now + (stageEnd - now) * pace;
-    due = now + (due - now) * pace;
+    const rate = pace / was;
+    spreadEnd = now + (spreadEnd - now) * rate;
+    stageEnd = now + (stageEnd - now) * rate;
+    due = now + (due - now) * rate;
   }
   return new Promise(resolve => {
     finished = resolve;
-    deadline = setTimeout(resolve, LATEST + 200);     // frames stop in a hidden tab
+    deadline = setTimeout(resolve, latest + 200);     // frames stop in a hidden tab
   });
 }
 
