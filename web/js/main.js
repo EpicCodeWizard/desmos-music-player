@@ -1,6 +1,7 @@
 import { $ } from './ui/dom.js';
 import { setUpTooltips } from './ui/tooltip.js';
-import { readForm, setUpForm } from './ui/form.js';
+import { fillForm, readForm, setUpForm } from './ui/form.js';
+import { setUpExamples } from './ui/examples.js';
 import { showProgress, startProgress, stopProgress } from './ui/progress.js';
 import { finishVisualizer, startVisualizer, stopVisualizer, watch } from './ui/visualizer.js';
 import { setUpGraph } from './ui/graph.js';
@@ -89,6 +90,7 @@ function cancel() {
 listen(receive, drop);
 setUpTooltips();
 setUpForm({ onSource: () => { if (!connected()) open(); }, onSubmit: run });
+setUpExamples(fillForm);
 $('cancel').addEventListener('click', cancel);
 setUpGraph();
 setUpPlayers();

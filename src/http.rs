@@ -33,7 +33,7 @@ const SAFETY: &str = "X-Content-Type-Options: nosniff\r\n\
     Referrer-Policy: no-referrer\r\n\
     Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; \
     img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; base-uri 'none'; form-action 'none'; \
-    frame-ancestors 'none'\r\n";
+    frame-src https://www.youtube-nocookie.com; frame-ancestors 'none'\r\n";
 
 /// The parts of a request that matter here.
 #[derive(Default)]

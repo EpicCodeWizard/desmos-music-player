@@ -24,14 +24,17 @@
       <div class="label-row">
         <label for="videoLink">Video Link (ex. YouTube)</label>
         <button type="button" class="help" aria-label="Help: video link" data-help="The server gets the best sound the site has. Live and private videos don't work. If a site refuses, choose a file instead.">?</button>
+        <button id="showExamples" type="button" class="text-button" aria-haspopup="dialog">Examples</button>
       </div>
       <input id="videoLink" type="url" inputmode="url" autocomplete="off" spellcheck="false" maxlength="2000" placeholder="https://" aria-describedby="problem">
     </div>
 
+    <p class="or"><span>OR</span></p>
+
     <div>
       <input id="file" type="file" class="hidden-input" aria-describedby="problem">
       <label for="file" id="drop">
-        <span id="fileName">Or choose or drop a file</span>
+        <span id="fileName">Choose or drop a file</span>
         <span id="fileNote">Any audio or video</span>
       </label>
     </div>
@@ -71,6 +74,7 @@
       <button type="button" class="help" aria-label="Help: converting" data-help="The server does the work, and deletes your file or the video's sound right after.">?</button>
       <p id="problem" class="problem" role="alert"></p>
     </div>
+    <p class="fine">Every song is also saved to Desmos as a public graph. It can't be deleted.</p>
   </form>
 
   <section id="working" class="sheet" aria-label="Progress" hidden>
@@ -161,7 +165,7 @@
 
       <details>
         <summary><h2>Do it yourself</h2></summary>
-        <p>Nothing is saved this way. Use these settings.</p>
+        <p>Use these settings.</p>
         <dl id="settings"></dl>
         <ol class="manual">
           <li>Copy the equations and paste them into an empty line in Desmos.</li>
@@ -176,5 +180,16 @@
     </section>
   </div>
 </main>
+
+<dialog id="examples" aria-labelledby="examplesTitle">
+  <div class="dialog-body">
+    <div class="example-row">
+      <h2 id="examplesTitle">Examples</h2>
+      <button id="closeExamples" type="button" class="button">Close</button>
+    </div>
+    <p>Choose fills in the link and the times for you.</p>
+    <ul id="exampleList"></ul>
+  </div>
+</dialog>
 </body>
 </html>

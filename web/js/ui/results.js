@@ -1,7 +1,7 @@
 import { $, COLORS, el, plural } from './dom.js';
 import { scrollToStart, setGraph } from './graph.js';
 import { clearPlayers, loadPreview } from './players.js';
-import { clearExport, setCopies, showSave, showSaved, showSaveFailed } from './export.js';
+import { clearExport, save, setCopies, showSave, showSaved, showSaveFailed } from './export.js';
 import { connected, send } from '../net/socket.js';
 
 const REST = 200;     // ms the slider must rest before the sound is asked for
@@ -119,6 +119,7 @@ export function showResult(result) {
   $('result').hidden = false;
   $('title').textContent = song.title;
   pick(song.versions.find(v => v.best) ?? song.versions[0]);
+  save();
   $('versions').replaceChildren(...song.versions.map(versionRow));
   scrollToStart();
   $('title').focus({ preventScroll: true });

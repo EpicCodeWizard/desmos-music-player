@@ -56,8 +56,8 @@ export function showSave(key, request) {
   drawSave();
 }
 
-function save() {
-  if (saving !== null || links.has(shown)) return;
+export function save() {
+  if (saving !== null || links.has(shown) || !connected()) return;
   saving = shown;
   say($('save'), '');
   send({ type: 'save', ...wanted });

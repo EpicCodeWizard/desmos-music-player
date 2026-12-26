@@ -39,7 +39,7 @@ function swap() {
 
 function showFile() {
   const file = $('file').files[0];
-  $('fileName').textContent = file?.name ?? 'Or choose or drop a file';
+  $('fileName').textContent = file?.name ?? 'Choose or drop a file';
   $('fileNote').textContent = file ? 'Choose or drop another to change it' : 'Any audio or video';
 }
 
@@ -58,6 +58,16 @@ export function readForm() {
     return null;
   }
   return { file, link, start, duration, keep: $('keep').value ? +$('keep').value : undefined };
+}
+
+/** Puts a link and its part in the form, in place of whatever was there. */
+export function fillForm({ link, start, stop }) {
+  $('videoLink').value = link;
+  $('videoLink').dispatchEvent(new Event('input'));
+  $('start').value = tidy(start);
+  $('end').value = tidy(byDuration ? stop - start : stop);
+  showTimes();
+  $('go').focus();
 }
 
 export function setUpForm({ onSource, onSubmit }) {
