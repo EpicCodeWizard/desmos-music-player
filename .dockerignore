@@ -1,0 +1,7 @@
+target
+.git
+.railway
+Dockerfile
+.dockerignore
+.railwayignore
+*.md
