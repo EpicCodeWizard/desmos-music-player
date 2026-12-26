@@ -2,7 +2,7 @@ import { $, el } from './dom.js';
 
 const EXAMPLES = [
   { title: 'Ode to Joy', id: 'yEKDTqDM8v8', start: 0, stop: 40 },
-  { title: 'Für Elise', id: 'tOpdCxy7N5M', start: 10, stop: 70 },
+  { title: 'Für Elise', id: 'R6lSjH5NJd4', start: 0, stop: 30 },
 ];
 
 const clock = seconds => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
