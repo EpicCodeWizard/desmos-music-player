@@ -75,6 +75,7 @@ What went wrong while finding the tune, and what fixed it:
 | Spikes an octave high | Overtones wobble while a note fades | Ignore faint strikes at an overtone of a recent note |
 | Notes an octave too low | Both hands of the piano played the same note name | Keep the octave nearest the notes around it |
 | Drops to the left hand | A low note is struck while the tune holds a longer one | Stay on the tune when a drop of more than a fifth is quieter than the held note |
+| Jumps between both hands | The bass is as loud as the tune | Score a line lower for every leap of more than an octave |
 | Removing spikes lowered the score | The score was graded against a reading with the same spikes | Clean the reference first, then grade |
 
 Some things stay a best guess. A recording does not say which note is the melody, and a low note's overtones overlap the note an octave above it.
@@ -86,8 +87,8 @@ The match score is the share of the tune's movement that survives in the simulat
 | Song | Notes right | Match |
 | --- | --- | --- |
 | Clocks, 30 s of piano | 125 of 126 | 85.3% |
-| Für Elise, first 15 s checked | 34 of 35 | 49.0% |
-| Ode to Joy, 40 s | 62 of 62 | 51.9% |
+| Für Elise, first 15 s checked | 34 of 35 | 43.9% |
+| Ode to Joy, 40 s | 62 of 62 | 51.7% |
 | Jingle Bells, 23 s of the chorus | 50 of 51 | 51.6% |
 
 ### Speed
@@ -110,7 +111,7 @@ On the live server (Railway, 8 vCPU), these are the times from pressing Convert 
 
 The page shows the conversion at a slower speed than it runs, so the result appears a few seconds after that. An idle server used 7 to 15 MB of memory.
 
-The Rust version draws the same one-line graph as the Python prototype for the first four test songs, character for character.
+The first Rust version drew the same one-line graph as the Python prototype for four test songs, character for character. The rules for bass notes came later.
 
 ## Configuration
 

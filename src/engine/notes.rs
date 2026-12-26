@@ -10,6 +10,8 @@ pub const DETAILS: [f64; 7] = [0.0, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3];
 const OCTAVE: i64 = 12 * PER as i64;
 /// A fifth, and a little for notes between two semitones.
 const WIDEST_STEP: f64 = 7.5;
+/// An octave, and a little.
+const WIDEST_LEAP: f64 = 12.5;
 
 impl Note {
     fn len(&self) -> f64 {
@@ -287,11 +289,17 @@ pub fn detail_steps(notes: &[Note], mut show: impl FnMut(&[Note])) {
     show(&out);
 }
 
-/// Share of the line's events that are real notes rather than blips and false repeats.
+/// How much the line behaves like one tune: the share of its events that are real notes
+/// rather than blips and false repeats, less for every leap.
+///
+/// Tunes hardly ever leap more than an octave. A line that does so again and again is
+/// jumping between two hands. A leap spoils the notes on both of its sides, so it counts
+/// twice.
 pub fn steadiness(notes: &[Note]) -> f64 {
     let good: f64 = weights(notes, &mut Vec::new()).map(|w| (w / 0.25).min(1.0)).sum();
     let repeats = notes.windows(2).filter(|n| rings_on(&n[0], &n[1])).count();
-    good / (notes.len() + repeats) as f64
+    let leaps = notes.windows(2).filter(|n| (n[1].pitch - n[0].pitch).abs() > WIDEST_LEAP).count();
+    good / (notes.len() + repeats) as f64 * (1.0 - leaps as f64 / notes.len() as f64).powi(2)
 }
 
 #[cfg(test)]
@@ -323,6 +331,17 @@ mod tests {
         // the steps of a broken chord are small, however long they ring
         let chord = [(0, 50, 67.0), (50, 100, 62.0), (100, 150, 60.0)];
         assert_eq!(stays(&chord, &[(67.0, 3.0), (62.0, 1.0), (60.0, 1.0)]), chord);
+    }
+
+    #[test]
+    fn one_hand_is_steadier_than_two() {
+        let line = |pitches: [f64; 6]| -> Vec<Note> {
+            let note = |(i, &pitch): (usize, &f64)| Note { start: i as u32 * 40, end: i as u32 * 40 + 40, pitch, strength: 1.0 };
+            pitches.iter().enumerate().map(note).collect()
+        };
+        assert_eq!(steadiness(&line([67.0, 69.0, 72.0, 60.0, 76.0, 74.0])), 1.0 * (5.0f64 / 6.0).powi(2));
+        assert_eq!(steadiness(&line([67.0, 69.0, 72.0, 60.0, 72.0, 74.0])), 1.0);
+        assert!(steadiness(&line([67.0, 53.0, 72.0, 55.0, 76.0, 52.0])) < 0.1);
     }
 
     #[test]
