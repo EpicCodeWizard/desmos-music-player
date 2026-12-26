@@ -5,3 +5,4 @@ Dockerfile
 .dockerignore
 .railwayignore
 *.md
+*cookies*.txt

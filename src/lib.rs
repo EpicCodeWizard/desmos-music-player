@@ -1,3 +1,4 @@
+mod account;
 pub mod app;
 mod audio;
 pub mod desmos;

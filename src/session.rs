@@ -23,6 +23,7 @@ use crate::wire;
 use crate::ws::{self, Failure, Incoming, Kind, Outbox};
 
 const SOUND_RATE: u32 = 16_000;
+const FORGET_AFTER: Duration = Duration::from_secs(120);
 const ACK_EVERY: u64 = 1 << 20;
 /// The page sends at most 4 MiB ahead, so more than this after a refusal is abuse.
 const MOST_UNWANTED: u64 = 8 << 20;
@@ -391,13 +392,13 @@ async fn work(
     give_memory_back();
 }
 
-async fn download(app: &App, outbox: &Outbox, cancel: &Cancel, link: &str) -> Result<(Temp, String), String> {
+async fn download(app: &Arc<App>, outbox: &Outbox, cancel: &Cancel, link: &str) -> Result<(Temp, String), String> {
     let _turn = tokio::select! {
         turn = app.downloads.acquire() => turn,
         _ = cancel.wait() => return Err("Cancelled".into()),
     };
     outbox.push(Kind::Text, wire::progress(0.0, "Finding the video"));
-    let limits = link::Limits { program: &app.config.yt_dlp, folder: &app.temp, max_mb: app.config.max_upload_mb };
+    let limits = link::Limits { program: &app.config.yt_dlp, folder: &app.temp, max_mb: app.config.max_upload_mb, account: app.account.as_ref() };
     let mut shown = 0.0;
     let report = |done: f64| {
         if done >= shown + 0.01 {
@@ -406,11 +407,14 @@ async fn download(app: &App, outbox: &Outbox, cancel: &Cancel, link: &str) -> Re
         }
     };
     let fetched = link::fetch(link, &limits, cancel, report).await;
-    // not while another download still needs them
-    if app.downloads.available_permits() + 1 == DOWNLOADS {
-        let folders = app.config.forget.clone();
-        spawn_blocking(move || link::forget_files(&folders));
-    }
+    let app = app.clone();
+    tokio::spawn(async move {
+        // the next link starts sooner while the programs are still in memory
+        tokio::time::sleep(FORGET_AFTER).await;
+        if app.downloads.available_permits() == DOWNLOADS {
+            let _ = spawn_blocking(move || link::forget_files(&app.config.forget)).await;
+        }
+    });
     fetched
 }
 

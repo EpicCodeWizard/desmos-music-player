@@ -1,3 +1,4 @@
 target
 .railway
 *.log
+*cookies*.txt

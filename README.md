@@ -28,18 +28,18 @@ cargo run --release
 Listening on port 5002
 ```
 
-Open <http://127.0.0.1:5002>, choose a file, and press Convert.
+Open <http://127.0.0.1:5002>, choose a file, and press Convert. Every conversion saves a public graph to Desmos, so set `DESMOS_URL` to another address while you test.
 
 ## Usage
 
-1. Paste a video link, such as a YouTube one, or choose a file. Set **Start at** and **Stop at** if you only want a part. The limit is 160 seconds.
+1. Paste a video link, such as a YouTube one, choose a file, or press Examples. Set **Start at** and **Stop at** if you only want a part. The limit is 160 seconds.
 2. Pick a version. One line is the tune alone, and more lines add harmony.
 3. Move the Detail slider. 0% is one flat line and 100% is every note that was found.
-4. Press Get Desmos link, open the link, and follow the note at the top of the graph.
+4. Open the Desmos link and follow the note at the top of the graph. The suggested version gets its link by itself. For another version or detail, press Get Desmos link.
 
 **Warning:** a Desmos link is a public snapshot. Nobody can edit or delete it, including you.
 
-If you would rather not save anything, open **Do it yourself** on the page for the equations and the settings to enter by hand.
+To enter the graph by hand, open **Do it yourself** on the page for the equations and the settings.
 
 ## How it works
 
@@ -123,9 +123,10 @@ Every setting is an environment variable.
 | `MAX_QUEUE` | 20 | People waiting in line |
 | `MAX_ACTIVE_PER_IP` | 2 | Songs running or waiting per visitor |
 | `MAX_CONVERSIONS_PER_HOUR` | 30 | Per visitor |
-| `MAX_SAVES_PER_HOUR` | 10 | Desmos links per visitor |
+| `MAX_SAVES_PER_HOUR` | 30 | Desmos links per visitor |
 | `TRUST_PROXY` | 1 on Railway, else 0 | Read the visitor's address from proxy headers |
 | `YT_DLP` | `yt-dlp` | The yt-dlp program |
+| `YOUTUBE_COOKIES` | none | The text of a cookies.txt file, for when YouTube refuses the server |
 | `DESMOS_URL` | `https://www.desmos.com` | Where graphs are saved |
 
 Uploads and downloads go to a temporary file that is deleted after the conversion, or when the visitor leaves.
@@ -133,6 +134,13 @@ Uploads and downloads go to a temporary file that is deleted after the conversio
 The [Dockerfile](Dockerfile) builds the server and a small audio-only `ffmpeg`, and adds yt-dlp and Deno. Those two run only while a link is downloading.
 
 Some sites, YouTube included, refuse downloads from data centers at times. The page then asks for a file instead.
+
+`YOUTUBE_COOKIES` lets the server sign in to YouTube when that happens. Use a spare account, since YouTube can block it. Never commit the cookies.
+
+- The server takes the 11 character video id out of the link and writes a new YouTube address. The visitor's text never reaches yt-dlp together with the cookies.
+- Only cookies for youtube.com are kept, and only yt-dlp's YouTube code gets them.
+- Private, members-only and paid videos are skipped.
+- The cookies are in a file only while a download runs. Error messages never repeat what yt-dlp said.
 
 ## Contributing
 

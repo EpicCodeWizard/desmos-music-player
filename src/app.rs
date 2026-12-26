@@ -10,6 +10,7 @@ use std::time::Duration;
 use tokio::net::TcpListener;
 use tokio::sync::{Semaphore, watch};
 
+use crate::account::Account;
 use crate::limits::{Queue, Visitors};
 use crate::{audio, http};
 
@@ -30,12 +31,29 @@ pub struct Config {
     pub trust_proxy: bool,
     pub desmos: String,
     pub yt_dlp: String,
+    /// The text of a cookies.txt file.
+    pub youtube_cookies: String,
     /// Folders, separated by colons, whose files need not stay in memory after a download.
     pub forget: String,
 }
 
 fn env<T: FromStr>(name: &str, default: T) -> T {
     std::env::var(name).ok().and_then(|v| v.parse().ok()).unwrap_or(default)
+}
+
+/// Takes the cookies out of reach of the programs this one starts, which read files and pages from strangers.
+///
+/// # Safety
+/// No other thread may be running.
+pub unsafe fn hide_secrets() {
+    // SAFETY: up to the caller
+    unsafe { std::env::remove_var("YOUTUBE_COOKIES") };
+    // the system keeps a copy of the first environment, readable by programs of the same user unless this is off
+    #[cfg(target_os = "linux")]
+    // SAFETY: only changes a flag of this process
+    unsafe {
+        libc::prctl(libc::PR_SET_DUMPABLE, 0, 0, 0, 0);
+    }
 }
 
 impl Config {
@@ -49,10 +67,11 @@ impl Config {
             max_queue: env("MAX_QUEUE", 20),
             active_per_ip: env("MAX_ACTIVE_PER_IP", 2),
             conversions_per_hour: env("MAX_CONVERSIONS_PER_HOUR", 30),
-            saves_per_hour: env("MAX_SAVES_PER_HOUR", 10),
+            saves_per_hour: env("MAX_SAVES_PER_HOUR", 30),
             trust_proxy: env("TRUST_PROXY", std::env::var_os("RAILWAY_ENVIRONMENT_ID").is_some() as u8) == 1,
             desmos: env("DESMOS_URL", "https://www.desmos.com".to_string()),
             yt_dlp: env("YT_DLP", "yt-dlp".to_string()),
+            youtube_cookies: env("YOUTUBE_COOKIES", String::new()),
             forget: env("FORGET_FILES", String::new()),
         }
     }
@@ -65,12 +84,13 @@ pub struct App {
     /// Simulated sounds and saves being made.
     pub small_jobs: Semaphore,
     pub downloads: Semaphore,
+    pub account: Option<Account>,
     pub temp: PathBuf,
     pub stopping: watch::Receiver<bool>,
 }
 
 /// Serves until `stop` finishes, then gives open connections a few seconds to clean up.
-pub async fn run(config: Config, stop: impl Future<Output = ()>) -> std::io::Result<()> {
+pub async fn run(mut config: Config, stop: impl Future<Output = ()>) -> std::io::Result<()> {
     let listener = TcpListener::bind(SocketAddr::from(([0, 0, 0, 0], config.port))).await?;
     // named after the port, which only one server can have, so whatever is left in it is abandoned
     let temp = std::env::temp_dir().join(format!("desmos-music-player-{}", config.port));
@@ -82,6 +102,7 @@ pub async fn run(config: Config, stop: impl Future<Output = ()>) -> std::io::Res
         visitors: Arc::default(),
         small_jobs: Semaphore::new(2),
         downloads: Semaphore::new(DOWNLOADS),
+        account: Account::new(&std::mem::take(&mut config.youtube_cookies)),
         temp,
         stopping,
         config,
