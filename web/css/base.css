@@ -29,6 +29,14 @@ header { padding: 40px 16px 24px; text-align: center; }
 header p { margin-top: 4px; font-size: 1.125rem; }
 header span { display: block; max-width: 520px; margin: 4px auto 0; color: var(--soft); font-size: 1rem; text-wrap: balance; }
 
+/* corner ribbon, only on screens wide enough to leave that corner free. The band alone takes clicks. */
+.gh-ribbon { display: none; position: absolute; top: 0; right: 0; z-index: 1; pointer-events: none; }
+.gh-ribbon svg { display: block; width: 160px; height: 160px; }
+.gh-ribbon text { text-shadow: 0 -1px 0 rgb(0 0 0 / .4); }
+.gh-ribbon-band { pointer-events: visiblePainted; cursor: pointer; }
+@media (min-width: 900px) { .gh-ribbon { display: block; } }
+@media (min-width: 1440px) { .gh-ribbon svg { width: 180px; height: 180px; } }
+
 main { padding: 0 16px 64px; }
 .sheet { background: #fff; border: 1px solid #b5b5b5; border-radius: 4px; }
 
