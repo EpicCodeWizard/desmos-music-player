@@ -2,7 +2,7 @@
 
 A web app that turns a song into a Desmos graph you can hear, played by the Desmos graphing calculator's own Hear Graph button.
 
-![The app after converting Ode to Joy: versions to pick from, a detail slider, the graph, and the button that saves it to Desmos](docs/page.png)
+![The app after converting Ode to Joy: versions to pick from, a detail slider, the graph, and the link to it on Desmos](docs/page.png)
 
 Try it at <https://whydoesmygraph.wtf>.
 
