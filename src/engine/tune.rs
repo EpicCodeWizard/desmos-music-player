@@ -13,6 +13,8 @@ use std::sync::{Arc, Mutex, OnceLock};
 /// Readings of the tune to simulate in full.
 const TRIALS: usize = 24;
 const HOLDS: [u32; 3] = [25, 60, 150];
+/// Semitones in the widest band searched.
+const WIDEST: usize = 48;
 /// Every way of looking at a band of pitches: (quiet, jump).
 pub const WAYS: [(f32, f32); 9] = [
     (0.06, 0.4),
@@ -89,10 +91,11 @@ pub fn bands(line: &Curve, keep: Option<f64>) -> Vec<(usize, usize)> {
     let all = f64::max(total[PITCHES], f64::MIN_POSITIVE);
 
     let mut found = Vec::new();
-    for width in (12..49).step_by(2).map(|semis| semis * PER) {
+    for width in (12..=WIDEST).step_by(2).map(|semis| semis * PER) {
         let inside: Vec<f64> = (0..=PITCHES - width).map(|a| total[a + width] / all - total[a] / all).collect();
         let cover = inside.iter().copied().fold(f64::MIN, f64::max);
-        if keep.is_some_and(|keep| cover < keep) {
+        // a tune spread wider than the widest band gets that one
+        if width < WIDEST * PER && keep.is_some_and(|keep| cover < keep.min(0.999)) {
             continue;
         }
         let good: Vec<usize> = (0..inside.len()).filter(|&a| inside[a] >= cover - 0.04).collect();
@@ -212,4 +215,21 @@ pub fn finalists(readings: Vec<Arc<Reading>>, contour: &Contour, catch: &Catch) 
         .collect();
     options.sort_by(|a, b| b.score.total_cmp(&a.score));
     distinct(options.into_iter(), TRIALS, |o| (o.fit, &o.notes))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn there_is_always_a_band() {
+        // as far apart as notes can be
+        let path = vec![0, PITCHES as u16 - 1, 150, 160];
+        let line = Curve { on: vec![true; 4], path, power: vec![1.0; 4] };
+        for keep in [None, Some(1.0), Some(0.75), Some(0.5), Some(0.35)] {
+            assert!(!bands(&line, keep).is_empty(), "{keep:?}");
+        }
+        assert_eq!(bands(&line, Some(1.0))[0].1, WIDEST * PER);
+        assert_eq!(bands(&line, Some(0.5))[0].1, 12 * PER);
+    }
 }
