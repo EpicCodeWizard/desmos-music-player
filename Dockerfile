@@ -42,7 +42,7 @@ COPY . .
 # COPY keeps old file times, which cargo would take for "unchanged"
 RUN find src -name '*.rs' -exec touch {} + \
  && cargo build --release --locked --bin player \
- && install -D target/x86_64-unknown-linux-gnu/release/player /out/player
+ && install -D target/x86_64-unknown-linux-gnu/release/player /out/player && ls -l /out/player
 
 # ---- final: two programs, CA certificates and /tmp ----
 FROM scratch
