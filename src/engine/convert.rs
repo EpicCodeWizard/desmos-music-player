@@ -32,7 +32,6 @@ pub fn convert(samples: &[f32], keep: Option<f64>, watch: Watch, cancelled: &Ato
     watch(Event::Progress { done: 0.25, message: &format!("Notes explain {explained}% of the sound") });
 
     let attention = dsp::attention(&analysis.strength);
-    drop(analysis.strength);
     let line = find_line(&attention, &analysis.spectrum).ok_or(NO_TUNE)?;
     check()?;
     let struck = tones_struck(&attention, &line);
@@ -42,6 +41,7 @@ pub fn convert(samples: &[f32], keep: Option<f64>, watch: Watch, cancelled: &Ato
     let reader = Reader {
         attention: &attention,
         spectrum: &analysis.spectrum,
+        strength: &analysis.strength,
         contour: &contour,
         catch: &catch,
         known: Default::default(),
@@ -49,7 +49,7 @@ pub fn convert(samples: &[f32], keep: Option<f64>, watch: Watch, cancelled: &Ato
     let readings = read_all(&reader, &bands, watch, cancelled);
     check()?;
     drop(reader);
-    drop(analysis.spectrum);
+    drop((analysis.spectrum, analysis.strength));
     let compared = Fit::ALL.len() * readings.len();
     let finalists = finalists(readings, &contour, &catch);
     if finalists.is_empty() {

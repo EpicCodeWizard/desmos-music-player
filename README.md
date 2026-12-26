@@ -62,7 +62,7 @@ The page and the server talk over one WebSocket. [PROTOCOL.md](PROTOCOL.md) desc
 
 What live tests of Desmos showed:
 
-- Every line plays at the same volume, so extra lines can bury the tune. One line scored highest on all four test songs.
+- Every line plays at the same volume, so extra lines can bury the tune. One line scored highest on all five test songs.
 - Lines start about a millisecond apart, so stacked copies smear.
 - A gap in a function plays noise. A polygon that dips below the screen is silent.
 - Audio Trace plays the full viewport, so the window has to match the song. The app uses 5 * 2^k seconds, from 0.625 to 160.
@@ -74,6 +74,7 @@ What went wrong while finding the tune, and what fixed it:
 | Soft notes went missing | Louder notes were still ringing | Follow notes as they are struck, not while they ring |
 | Spikes an octave high | Overtones wobble while a note fades | Ignore faint strikes at an overtone of a recent note |
 | Notes an octave too low | Both hands of the piano played the same note name | Keep the octave nearest the notes around it |
+| Drops to the left hand | A low note is struck while the tune holds a longer one | Stay on the tune when a drop of more than a fifth is quieter than the held note |
 | Removing spikes lowered the score | The score was graded against a reading with the same spikes | Clean the reference first, then grade |
 
 Some things stay a best guess. A recording does not say which note is the melody, and a low note's overtones overlap the note an octave above it.
@@ -87,6 +88,7 @@ The match score is the share of the tune's movement that survives in the simulat
 | Clocks, 30 s of piano | 125 of 126 | 85.3% |
 | Für Elise, first 15 s checked | 34 of 35 | 49.0% |
 | Ode to Joy, 40 s | 62 of 62 | 51.9% |
+| Jingle Bells, 23 s of the chorus | 50 of 51 | 51.6% |
 
 ### Speed
 
@@ -108,7 +110,7 @@ On the live server (Railway, 8 vCPU), these are the times from pressing Convert 
 
 The page shows the conversion at a slower speed than it runs, so the result appears a few seconds after that. An idle server used 7 to 15 MB of memory.
 
-The Rust version draws the same one-line graph as the Python prototype for all four test songs, character for character.
+The Rust version draws the same one-line graph as the Python prototype for the first four test songs, character for character.
 
 ## Configuration
 

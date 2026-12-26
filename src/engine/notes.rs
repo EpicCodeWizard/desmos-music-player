@@ -8,6 +8,8 @@ use std::f64::consts::TAU;
 pub const DETAILS: [f64; 7] = [0.0, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3];
 
 const OCTAVE: i64 = 12 * PER as i64;
+/// A fifth, and a little for notes between two semitones.
+const WIDEST_STEP: f64 = 7.5;
 
 impl Note {
     fn len(&self) -> f64 {
@@ -127,6 +129,42 @@ pub fn fix_octaves(notes: &mut [Note], spectrum: &Grid) {
             notes[i].pitch = read;
         }
     }
+}
+
+/// Mean strength of a pitch over the first 0.3 s of a note.
+fn sounding(strength: &Grid, pitch: f64, during: &Note) -> f64 {
+    let c = ((pitch - LOW_MIDI) * PER as f64).round_ties_even().clamp(2.0, (strength.cols - 3) as f64) as usize;
+    let steps = during.start as usize..(during.end.min(during.start + 30) as usize).min(strength.steps());
+    let count = steps.len().max(1) as f64;
+    steps.map(|t| strength.row(t)[c - 2..c + 3].iter().map(|&v| f64::from(v)).sum::<f64>()).sum::<f64>() / count
+}
+
+/// Stays on the tune when the other hand strikes a low note under it.
+///
+/// A new low note draws the line down while the tune still holds a louder one. Broken
+/// chords also leave notes ringing, but their steps are a fifth at most. So a note more
+/// than a fifth below its neighbour is not the tune if that neighbour sounds louder
+/// all the while.
+pub fn stay_on_top(notes: &mut Vec<Note>, strength: &Grid) {
+    let under = |low: &Note, high: &Note| {
+        high.pitch - low.pitch > WIDEST_STEP
+            && sounding(strength, high.pitch, low) > sounding(strength, low.pitch, low)
+    };
+    let mut kept: Vec<Note> = Vec::with_capacity(notes.len());
+    for note in notes.iter() {
+        match kept.last_mut() {
+            Some(last) if note.start - last.end < 6 && under(note, last) => last.end = note.end,
+            _ => kept.push(*note),
+        }
+    }
+    // the first note may begin in the middle of the one that comes next
+    if let [first, second, ..] = &mut kept[..]
+        && second.start - first.end < 6
+        && under(first, second)
+    {
+        first.pitch = second.pitch;
+    }
+    *notes = kept;
 }
 
 /// How far the recording sits from whole semitones.
@@ -254,4 +292,43 @@ pub fn steadiness(notes: &[Note]) -> f64 {
     let good: f64 = weights(notes, &mut Vec::new()).map(|w| (w / 0.25).min(1.0)).sum();
     let repeats = notes.windows(2).filter(|n| rings_on(&n[0], &n[1])).count();
     good / (notes.len() + repeats) as f64
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::engine::types::PITCHES;
+
+    /// What stays of notes given as (start, end, pitch), while the pitches in `sounds` sound throughout.
+    fn stays(notes: &[(u32, u32, f64)], sounds: &[(f64, f32)]) -> Vec<(u32, u32, f64)> {
+        let mut strength = Grid { cols: PITCHES, data: vec![0.0; 200 * PITCHES] };
+        for row in strength.data.chunks_mut(PITCHES) {
+            for &(pitch, level) in sounds {
+                row[((pitch - LOW_MIDI) * PER as f64) as usize] = level;
+            }
+        }
+        let mut notes: Vec<Note> =
+            notes.iter().map(|&(start, end, pitch)| Note { start, end, pitch, strength: 1.0 }).collect();
+        stay_on_top(&mut notes, &strength);
+        notes.iter().map(|n| (n.start, n.end, n.pitch)).collect()
+    }
+
+    #[test]
+    fn holds_the_tune_over_the_other_hand() {
+        // a quieter A3 under a ringing A4 is the left hand
+        let notes = [(0, 50, 69.0), (50, 100, 57.0), (100, 150, 72.0)];
+        assert_eq!(stays(&notes, &[(69.0, 2.0), (57.0, 1.0)]), [(0, 100, 69.0), (100, 150, 72.0)]);
+        // a louder one is a real leap
+        assert_eq!(stays(&notes, &[(69.0, 1.0), (57.0, 2.0)]), notes);
+        // the steps of a broken chord are small, however long they ring
+        let chord = [(0, 50, 67.0), (50, 100, 62.0), (100, 150, 60.0)];
+        assert_eq!(stays(&chord, &[(67.0, 3.0), (62.0, 1.0), (60.0, 1.0)]), chord);
+    }
+
+    #[test]
+    fn starts_on_the_tune() {
+        assert_eq!(stays(&[(0, 30, 57.0), (30, 60, 69.0)], &[(69.0, 2.0), (57.0, 1.0)])[0], (0, 30, 69.0));
+        assert_eq!(stays(&[(0, 30, 57.0)], &[(69.0, 2.0)]), [(0, 30, 57.0)]);
+        assert!(stays(&[], &[]).is_empty());
+    }
 }

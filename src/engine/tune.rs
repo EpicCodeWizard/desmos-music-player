@@ -2,7 +2,7 @@
 
 use super::dsp;
 use super::fit::Fit;
-use super::notes::{clean_tune, fix_octaves, median, simplify, to_notes, tuning};
+use super::notes::{clean_tune, fix_octaves, median, simplify, stay_on_top, to_notes, tuning};
 use super::score::{Catch, Contour, quick_score, quick_scores};
 use super::types::{Curve, Grid, LOW_MIDI, Note, PER, PITCHES};
 use rayon::prelude::*;
@@ -124,6 +124,7 @@ impl Reading {
 pub struct Reader<'a> {
     pub attention: &'a Grid,
     pub spectrum: &'a Grid,
+    pub strength: &'a Grid,
     pub contour: &'a Contour,
     pub catch: &'a Catch,
     pub known: Mutex<HashMap<u64, Arc<Reading>>>,
@@ -136,6 +137,7 @@ impl Reader<'_> {
         for curve in curves.into_iter().flatten() {
             let mut raw = to_notes(&curve, LOW_MIDI + low as f64 / PER as f64);
             fix_octaves(&mut raw, self.spectrum);
+            stay_on_top(&mut raw, self.strength);
             if raw.is_empty() {
                 continue;
             }

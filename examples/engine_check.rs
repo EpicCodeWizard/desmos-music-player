@@ -44,7 +44,7 @@ fn same_notes(notes: &[Note], wanted: &Value) -> bool {
 /// The tune finding alone, fed with the reference's own pictures of the sound.
 fn parts(folder: &str, song: &str) {
     let grid = |name: &str, cols| Grid { cols, data: floats(&format!("{folder}/ref/{song}_{name}.f32")) };
-    let (attention, spectrum) = (grid("A", PITCHES), grid("x", BINS));
+    let (attention, spectrum, strength) = (grid("A", PITCHES), grid("x", BINS), grid("S", PITCHES));
     let wanted = json(&format!("{folder}/ref/{song}.json"));
     let all = json(&format!("{folder}/jstest2/ref2/{song}.json"));
 
@@ -65,6 +65,7 @@ fn parts(folder: &str, song: &str) {
     let reader = Reader {
         attention: &attention,
         spectrum: &spectrum,
+        strength: &strength,
         contour: &contour,
         catch: &catch,
         known: Default::default(),
