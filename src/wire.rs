@@ -222,14 +222,11 @@ pub fn done(title: &str, steps: usize, song: &Song) -> Vec<u8> {
     packed(&(text + "]}"))
 }
 
-pub fn graph(version: u8, detail: u8, title: &str, volume: f64, graph: &Graph) -> Vec<u8> {
-    let Graph { text, state, speed, window } = graph;
-    let title = json_text(title);
-    let song = format!(r#"{{"app":"desmos-audio","title":{title},"volume":{volume},"state":{state}}}"#);
+pub fn graph(version: u8, detail: u8, volume: f64, graph: &Graph) -> Vec<u8> {
+    let Graph { text, speed, window, .. } = graph;
     packed(&format!(
-        r#"{{"type":"graph","version":{version},"detail":{detail},"text":{},"song":{},"speed":"{speed}","volume":{volume},"window":{window}}}"#,
-        json_text(text),
-        json_text(&song)
+        r#"{{"type":"graph","version":{version},"detail":{detail},"text":{},"speed":"{speed}","volume":{volume},"window":{window}}}"#,
+        json_text(text)
     ))
 }
 

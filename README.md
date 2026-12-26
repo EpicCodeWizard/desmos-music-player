@@ -37,7 +37,7 @@ Open <http://127.0.0.1:5002>, choose a file, and press Convert.
 
 **Warning:** a Desmos link is a public snapshot. Nobody can edit or delete it, including you.
 
-If you would rather not save anything, the page also has a bookmark that loads the graph into your own Desmos tab, and steps for doing it by hand.
+If you would rather not save anything, open **Do it yourself** on the page for the equations and the settings to enter by hand.
 
 ## How it works
 

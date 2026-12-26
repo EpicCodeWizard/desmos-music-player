@@ -421,7 +421,7 @@ async fn play_wanted(
             let lines = finished.lines(choice);
             let volume = dsp::line_volume(lines.len());
             let samples = dsp::play_lines(lines, finished.song.seconds, SOUND_RATE);
-            let facts = wire::graph(choice.0, detail, &finished.title, volume, &graph);
+            let facts = wire::graph(choice.0, detail, volume, &graph);
             (facts, wire::sound(choice.0, detail, SOUND_RATE, &samples))
         });
         match made.await {
@@ -442,7 +442,7 @@ async fn save(app: &App, ip: IpAddr, finished: Arc<Finished>, choice: Choice) ->
         return Ok(url.clone());
     }
     if !app.visitors.allow(ip, app.config.saves_per_hour, |v| &mut v.saves) {
-        return Err("You have saved many graphs in the last hour. Use Copy song instead, or try again later.".into());
+        return Err("You have saved many graphs in the last hour. Copy the equations instead, or try again later.".into());
     }
     let _turn = app.small_jobs.acquire().await;
     let (graph, site) = (finished.graph(choice), app.config.desmos.clone());

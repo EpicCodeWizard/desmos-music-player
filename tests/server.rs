@@ -340,9 +340,7 @@ fn whole_flow() -> Test {
     page.say(json!({"type": "sound", "version": 1, "detail": 40}));
     let (graph, _) = page.until("graph")?;
     assert_eq!((&graph["detail"], &graph["speed"], &graph["window"]), (&json!(40), &json!("1/2x"), &json!(10)));
-    let song: Value = serde_json::from_str(graph["song"].as_str().unwrap())?;
-    assert_eq!((&song["app"], &song["title"]), (&json!("desmos-audio"), &json!("My song.v2")));
-    assert_eq!(song["state"]["expressions"]["list"][1]["id"], "play");
+    assert!(graph["text"].as_str().unwrap().contains("polygon"));
     let sound = page.binary()?;
     assert_eq!(&sound[..7], &[4, 1, 40, 128, 62, 0, 0]);
     assert_eq!(sound.len(), 7 + 2 * 104_000);

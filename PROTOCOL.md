@@ -24,7 +24,7 @@ All numbers in binary frames are little endian.
 - `{"type":"played","done":1,"total":24,"score":51.9,"notes":[...],"lead":[[start,end,height],...]}`
 - `{"type":"harmony","done":1,"total":8,"score":20.1,"lines":[[[start,end,height],...],...]}`
 - `{"type":"done","title":"song","seconds":39.99,"steps":3999,"versions":[{"lines":1,"accuracy":51.9,"best":true,"detail":79,"auto":[line,...],"levels":[101 indexes],"shapes":[[line,...],...]}]}`
-- `{"type":"graph","version":1,"detail":70,"text":"equations","song":"JSON for the bookmark","speed":"1/8x","volume":1,"window":40}` answers `sound`, just before its audio
+- `{"type":"graph","version":1,"detail":70,"text":"equations","speed":"1/8x","volume":1,"window":40}` answers `sound`, just before its audio
 - `{"type":"saved","version":1,"detail":70,"url":"https://www.desmos.com/calculator/..."}`
 - `{"type":"error","for":"convert|sound|save","message":"..."}` a plain sentence for the person
 

@@ -131,7 +131,7 @@ pub fn save(site: &str, state: &str, thumbnail: &[u8]) -> Result<String, String>
     let status = reply.status().as_u16();
     if !(200..300).contains(&status) {
         let reason = if status == 413 { "the graph is too big".into() } else { format!("error {status}") };
-        return Err(format!("Desmos did not accept the graph ({reason}). Use Copy song instead."));
+        return Err(format!("Desmos did not accept the graph ({reason}). Copy the equations instead."));
     }
     let text = reply.body_mut().with_config().limit(1 << 20).read_to_string().map_err(|_| UNREACHABLE)?;
     let answer: Value = serde_json::from_str(&text).map_err(|_| UNREACHABLE)?;

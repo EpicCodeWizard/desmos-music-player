@@ -1,5 +1,4 @@
 import { $, el } from './dom.js';
-import { bookmarkletLink } from '../export/link.js';
 import { connected, send } from '../net/socket.js';
 
 let graph;                  // the server's equations and settings for the shown graph
@@ -19,10 +18,8 @@ export function setCopies(ready, next) {
     graph = next;
     showSettings();
   }
-  for (const id of ['copySong', 'copyText']) {
-    $(id).disabled = !ready;
-    if (!ready) say($(id), '');
-  }
+  $('copyText').disabled = !ready;
+  if (!ready) say($('copyText'), '');
 }
 
 function showSettings() {
@@ -113,29 +110,8 @@ function copyOldWay(text) {
   if (!ok) throw Error('Your browser blocked copying. Allow the clipboard for this page, then try again.');
 }
 
-async function loadBookmark() {
-  if ($('bookmark').getAttribute('href') !== '#') return;
-  try {
-    $('bookmark').href = await bookmarkletLink();
-    say($('bookmark'), '');
-  } catch {
-    say($('bookmark'), 'The bookmark could not be loaded. Close and open this part to try again.', true);
-  }
-}
-
 export function setUpExport() {
   $('save').addEventListener('click', save);
   $('copyLink').addEventListener('click', e => copy(e.currentTarget, () => links.get(shown), 'Link copied.'));
-  $('copySong').addEventListener('click', e => copy(e.currentTarget, () => graph.song, 'Song copied. Now open Desmos and click the bookmark.'));
   $('copyText').addEventListener('click', e => copy(e.currentTarget, () => graph.text, 'Equations copied.'));
-
-  $('bookmarkBox').addEventListener('toggle', loadBookmark);
-  $('bookmark').addEventListener('click', e => {
-    e.preventDefault();
-    say($('bookmark'), 'Drag it to your bookmarks bar. Then click it there while Desmos is open.');
-  });
-  $('copyBookmark').addEventListener('click', e => copy(e.currentTarget, () => {
-    if (!$('bookmark').href.startsWith('javascript:')) throw Error('The bookmark is not loaded yet. Try again in a moment.');
-    return $('bookmark').href;
-  }, 'Copied. Make a new bookmark and paste this as its address.'));
 }
