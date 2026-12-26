@@ -24,6 +24,13 @@ pub struct Limits<'a> {
     pub account: Option<&'a Account>,
 }
 
+/// What a download is doing.
+pub enum News {
+    Step(String),
+    /// The share of the sound that has arrived.
+    Share(f64),
+}
+
 /// Why a try failed, and whether the site took the server for a bot.
 struct Failure {
     reason: String,
@@ -61,12 +68,12 @@ impl Drop for Workplace {
     }
 }
 
-/// The best sound the site offers, not converted, and the title. `report` hears the share that has arrived.
+/// The best sound the site offers, not converted, and the title. `report` hears how it goes.
 pub async fn fetch(
     link: &str,
     limits: &Limits<'_>,
     cancel: &Cancel,
-    mut report: impl FnMut(f64),
+    mut report: impl FnMut(News),
 ) -> Result<(Temp, String), String> {
     // from here on, the account only meets an address written by this server
     let known = limits.account.and_then(|account| Some((account, video_address(link)?)));
@@ -83,6 +90,7 @@ pub async fn fetch(
     }
     match (attempt(link, None, limits, cancel, &mut report).await, known) {
         (Err(Failure { refused: true, .. }), Some((account, address))) => {
+            report(News::Step("The site refused. Trying another way".into()));
             let signed_in = attempt(&address, Some(account), limits, cancel, &mut report).await;
             account.set_refused(signed_in.is_ok());
             signed_in.map_err(|f| f.reason)
@@ -96,7 +104,7 @@ async fn attempt(
     account: Option<&Account>,
     limits: &Limits<'_>,
     cancel: &Cancel,
-    report: impl FnMut(f64),
+    report: impl FnMut(News),
 ) -> Result<(Temp, String), Failure> {
     let file = Temp::new(limits.folder);
     let place = Workplace(file.0.with_extension("d"));
@@ -158,7 +166,8 @@ fn yt_dlp(link: &str, signed_in: bool, limits: &Limits, place: &Path) -> Command
         .args(["--js-runtimes", "deno", "--js-runtimes", "node"])
         .args(["-f", "bestaudio/best", "--fixup", "never", "--no-part", "--no-mtime", "--concurrent-fragments", "4"])
         .args(["--max-filesize", &format!("{}M", limits.max_mb), "--socket-timeout", "20"])
-        .args(["--no-simulate", "--newline", "--progress", "--print", "before_dl:title %(title)s"])
+        .args(["--no-simulate", "--no-quiet", "--newline", "--progress", "--print", "before_dl:title %(title)s"])
+        .args(["--print", "before_dl:sound %(acodec)s %(abr)s"])
         .args(["--progress-template", "download:got %(progress.downloaded_bytes)s %(progress.total_bytes,progress.total_bytes_estimate)s"])
         .current_dir(place)
         .env("PYTHONIOENCODING", "utf-8")
@@ -180,7 +189,7 @@ fn yt_dlp(link: &str, signed_in: bool, limits: &Limits, place: &Path) -> Command
 }
 
 /// Reads what yt-dlp says until it ends. Gives the title.
-async fn follow(child: &mut Child, most: u64, mut report: impl FnMut(f64)) -> Result<String, Failure> {
+async fn follow(child: &mut Child, most: u64, mut report: impl FnMut(News)) -> Result<String, Failure> {
     const LOST: &str = "The download stopped. Try again.";
     let (news, errors) = (child.stdout.take().expect("piped"), child.stderr.take().expect("piped"));
     let listen = async {
@@ -193,8 +202,10 @@ async fn follow(child: &mut Child, most: u64, mut report: impl FnMut(f64)) -> Re
                     return Err(format!("This video is too big. The limit is {} MB.", most >> 20).into());
                 }
                 if let Some(all) = all {
-                    report((got / all).min(1.0));
+                    report(News::Share((got / all).min(1.0)));
                 }
+            } else if let Some(step) = step(&line) {
+                report(News::Step(step));
             }
         }
         Ok::<_, Failure>(title)
@@ -209,6 +220,40 @@ async fn follow(child: &mut Child, most: u64, mut report: impl FnMut(f64)) -> Re
 fn progress(line: &str) -> Option<(f64, Option<f64>)> {
     let (got, all) = line.strip_prefix("got ")?.split_once(' ')?;
     Some((got.parse().ok()?, all.parse().ok().filter(|all| *all > 0.0)))
+}
+
+/// A step in plain words, or None if it is not worth telling. Like errors, never what yt-dlp wrote.
+fn step(line: &str) -> Option<String> {
+    if let Some(sound) = line.strip_prefix("sound ") {
+        let (codec, rate) = sound.split_once(' ')?;
+        let codec = codec.split('.').next()?;
+        let known = ["opus", "mp4a", "vorbis", "mp3", "flac", "aac"].contains(&codec);
+        let rate = rate.parse::<f64>().ok().filter(|rate| *rate > 0.0);
+        return Some(match (known, rate) {
+            (true, Some(rate)) => format!("Picked the best sound: {}, {rate:.0} kbps", if codec == "mp4a" { "aac" } else { codec }),
+            _ => "Picked the best sound".into(),
+        });
+    }
+    if !line.starts_with('[') {
+        return None;
+    }
+    if let Some((_, wait)) = line.split_once("] Sleeping ") {
+        let seconds: f64 = wait.split(' ').next()?.parse().ok()?;
+        return Some(format!("The site asks for a {seconds:.0} second wait"));
+    }
+    let plain = [
+        ("Extracting URL", "Opening the link"),
+        ("Downloading webpage", "Reading the video's page"),
+        ("Downloading main page", "Reading the video's page"),
+        ("client config", "Reading the player's settings"),
+        ("Downloading player", "Getting the site's player"),
+        ("API JSON", "Asking the site for the sound"),
+        ("info JSON", "Asking the site for the sound"),
+        ("Solving JS challenges", "Working out the player's code"),
+        ("m3u8", "Reading the list of streams"),
+        ("Destination:", "Starting the download"),
+    ];
+    plain.iter().find(|(words, _)| line.contains(words)).map(|(_, step)| step.to_string())
 }
 
 /// Never the site's own words, which could hold something private.
@@ -264,6 +309,20 @@ mod tests {
         assert_eq!(progress("got 1024 4096.5"), Some((1024.0, Some(4096.5))));
         assert_eq!(progress("got 1024 NA"), Some((1024.0, None)));
         assert_eq!(progress("title got 1 2"), None);
+    }
+
+    #[test]
+    fn tells_steps_in_its_own_words() {
+        let is = |line: &str, wanted: &str| assert_eq!(step(line).as_deref(), Some(wanted), "{line}");
+        is("[youtube] jNQXAC9IVRw: Downloading webpage", "Reading the video's page");
+        is("[youtube] [jsc:deno] Solving JS challenges using deno", "Working out the player's code");
+        is("[download] Sleeping 4.00 seconds as required by the site...", "The site asks for a 4 second wait");
+        is("sound opus 106.064", "Picked the best sound: opus, 106 kbps");
+        is("sound mp4a.40.2 129.5", "Picked the best sound: aac, 130 kbps");
+        is("sound <b>x</b> NA", "Picked the best sound");
+        for hidden in ["", "Downloading webpage", "[debug] Command-line config: ['--cookies', 'x']", "[youtube] Logged in as someone"] {
+            assert_eq!(step(hidden), None, "{hidden}");
+        }
     }
 
     #[test]

@@ -18,7 +18,7 @@ use crate::desmos::{self, Graph};
 use crate::engine::types::{Event, Line, MAX_SECONDS, SR, STEPS_PER_SECOND, Song, Version};
 use crate::engine::{convert, dsp};
 use crate::limits::Slot;
-use crate::link;
+use crate::link::{self, News};
 use crate::wire;
 use crate::ws::{self, Failure, Incoming, Kind, Outbox};
 
@@ -400,11 +400,16 @@ async fn download(app: &Arc<App>, outbox: &Outbox, cancel: &Cancel, link: &str) 
     outbox.push(Kind::Text, wire::progress(0.0, "Finding the video"));
     let limits = link::Limits { program: &app.config.yt_dlp, folder: &app.temp, max_mb: app.config.max_upload_mb, account: app.account.as_ref() };
     let mut shown = 0.0;
-    let report = |done: f64| {
-        if done >= shown + 0.01 {
+    let report = |news: News| match news {
+        News::Step(step) => {
+            shown = 0.0;
+            outbox.push(Kind::Text, wire::progress(0.0, &step));
+        }
+        News::Share(done) if done >= shown + 0.01 => {
             shown = done;
             outbox.push(Kind::Text, wire::progress(done as f32, "Downloading the sound"));
         }
+        News::Share(_) => {}
     };
     let fetched = link::fetch(link, &limits, cancel, report).await;
     let app = app.clone();
