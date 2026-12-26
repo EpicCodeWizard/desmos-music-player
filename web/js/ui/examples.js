@@ -3,6 +3,7 @@ import { $, el } from './dom.js';
 const EXAMPLES = [
   { title: 'Ode to Joy', id: 'yEKDTqDM8v8', start: 0, stop: 40 },
   { title: 'Jingle Bells', id: '99HMjt4pdeM', start: 27, stop: 50 },
+  { title: 'Never Gonna Give You Up', id: 'SBqpyZISy3w', start: 28.8, stop: 38.6 },
 ];
 
 const clock = seconds => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
@@ -18,7 +19,8 @@ function card(example, choose) {
       // the player refuses to run without knowing the site it is on
       referrerPolicy: 'strict-origin',
       allow: 'encrypted-media; fullscreen; picture-in-picture',
-      src: `https://www.youtube-nocookie.com/embed/${id}?start=${start}&end=${stop}&rel=0`,
+      // whole seconds only
+      src: `https://www.youtube-nocookie.com/embed/${id}?start=${Math.floor(start)}&end=${Math.ceil(stop)}&rel=0`,
     }),
     el('div', { className: 'example-row' },
       el('div', {}, el('h3', { textContent: title }), el('p', { textContent: `${clock(start)} to ${clock(stop)}` })),

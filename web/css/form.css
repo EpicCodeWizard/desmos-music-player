@@ -24,10 +24,12 @@
 
 .label-row #showExamples { margin-left: auto; padding-block: 0; }
 
-#examples { width: min(860px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 0; color: inherit; border: 1px solid #b5b5b5; border-radius: 4px; }
+#examples { width: min(540px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 0; color: inherit; border: 1px solid #b5b5b5; border-radius: 4px; }
 #examples::backdrop { background: rgb(0 0 0 / .5); }
-.dialog-body { padding: 20px 24px 24px; }
-#exampleList { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 24px; margin: 16px 0 0; padding: 0; list-style: none; }
+.dialog-body { padding: 0 24px 24px; }
+/* Close stays in reach while the list scrolls */
+.dialog-body > .example-row { position: sticky; z-index: 1; top: 0; padding: 16px 0 8px; background: #fff; }
+#exampleList { display: grid; gap: 28px; margin: 16px 0 0; padding: 0; list-style: none; }
 #exampleList iframe { display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; background: var(--gutter); }
 #exampleList .example-row { margin-top: 10px; }
 .example-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
@@ -111,7 +113,8 @@ summary { width: max-content; }
 }
 
 @media (max-width: 480px) {
-  #form, #working, .dialog-body { padding: 16px; }
+  #form, #working { padding: 16px; }
+  .dialog-body { padding: 0 16px 16px; }
   .times { column-gap: 12px; }
   .unit input { padding-right: 40px; }
   .unit span { font-size: 0; }
