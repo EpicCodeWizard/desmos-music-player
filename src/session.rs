@@ -12,7 +12,7 @@ use serde_json::Value;
 use tokio::net::TcpStream;
 use tokio::task::{JoinHandle, spawn_blocking};
 
-use crate::app::App;
+use crate::app::{App, DOWNLOADS};
 use crate::audio::{self, Cancel, Part, Temp};
 use crate::desmos::{self, Graph};
 use crate::engine::types::{Event, Line, MAX_SECONDS, SR, STEPS_PER_SECOND, Song, Version};
@@ -405,7 +405,13 @@ async fn download(app: &App, outbox: &Outbox, cancel: &Cancel, link: &str) -> Re
             outbox.push(Kind::Text, wire::progress(done as f32, "Downloading the sound"));
         }
     };
-    link::fetch(link, &limits, cancel, report).await
+    let fetched = link::fetch(link, &limits, cancel, report).await;
+    // not while another download still needs them
+    if app.downloads.available_permits() + 1 == DOWNLOADS {
+        let folders = app.config.forget.clone();
+        spawn_blocking(move || link::forget_files(&folders));
+    }
+    fetched
 }
 
 /// Gives the song and the message about it, written here to keep that work off the network's thread.

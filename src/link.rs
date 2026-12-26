@@ -75,6 +75,29 @@ pub async fn fetch(
     Ok((file, title))
 }
 
+/// Linux keeps the files of ended programs in memory, and yt-dlp and Deno are big. Lets go of all files in `folders`.
+#[cfg(target_os = "linux")]
+pub fn forget_files(folders: &str) {
+    use std::os::fd::AsRawFd;
+    let mut left: Vec<PathBuf> = folders.split(':').filter(|f| !f.is_empty()).map(PathBuf::from).collect();
+    while let Some(folder) = left.pop() {
+        for entry in fs::read_dir(folder).into_iter().flatten().flatten() {
+            let Ok(kind) = entry.file_type() else { continue };
+            if kind.is_dir() {
+                left.push(entry.path());
+            } else if kind.is_file()
+                && let Ok(file) = fs::File::open(entry.path())
+            {
+                // SAFETY: the file is open, and this is only advice
+                unsafe { libc::posix_fadvise(file.as_raw_fd(), 0, 0, libc::POSIX_FADV_DONTNEED) };
+            }
+        }
+    }
+}
+
+#[cfg(not(target_os = "linux"))]
+pub fn forget_files(_: &str) {}
+
 fn yt_dlp(link: &str, limits: &Limits, place: &Path) -> Command {
     let mut command = Command::new(limits.program);
     command

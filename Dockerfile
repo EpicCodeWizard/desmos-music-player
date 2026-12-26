@@ -53,7 +53,8 @@ RUN apk add --no-cache deno python3 \
  && ln -s /opt/yt-dlp/bin/yt-dlp /usr/bin/yt-dlp
 COPY --from=ffmpeg /out/ /
 COPY --from=app /out/player /player
-ENV PATH=/usr/bin:/bin HOME=/tmp DENO_DIR=/tmp/deno DENO_NO_UPDATE_CHECK=1 PYTHONDONTWRITEBYTECODE=1
+ENV PATH=/usr/bin:/bin HOME=/tmp DENO_DIR=/tmp/deno DENO_NO_UPDATE_CHECK=1 PYTHONDONTWRITEBYTECODE=1 \
+    FORGET_FILES=/usr/bin:/usr/lib:/opt:/tmp/deno
 USER 65532:65532
 RUN deno --version && yt-dlp --version && ffmpeg -hide_banner -version | head -1
 ENTRYPOINT ["/player"]

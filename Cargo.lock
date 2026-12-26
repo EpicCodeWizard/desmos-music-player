@@ -160,6 +160,7 @@ dependencies = [
  "base64",
  "brotli",
  "httparse",
+ "libc",
  "libmimalloc-sys",
  "mimalloc",
  "miniz_oxide",

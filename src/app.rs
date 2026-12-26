@@ -14,6 +14,8 @@ use crate::limits::{Queue, Visitors};
 use crate::{audio, http};
 
 const MAX_CONNECTIONS: u32 = 1000;
+/// Videos fetched at the same time.
+pub const DOWNLOADS: usize = 2;
 
 pub struct Config {
     pub port: u16,
@@ -28,6 +30,8 @@ pub struct Config {
     pub trust_proxy: bool,
     pub desmos: String,
     pub yt_dlp: String,
+    /// Folders, separated by colons, whose files need not stay in memory after a download.
+    pub forget: String,
 }
 
 fn env<T: FromStr>(name: &str, default: T) -> T {
@@ -49,6 +53,7 @@ impl Config {
             trust_proxy: env("TRUST_PROXY", std::env::var_os("RAILWAY_ENVIRONMENT_ID").is_some() as u8) == 1,
             desmos: env("DESMOS_URL", "https://www.desmos.com".to_string()),
             yt_dlp: env("YT_DLP", "yt-dlp".to_string()),
+            forget: env("FORGET_FILES", String::new()),
         }
     }
 }
@@ -76,7 +81,7 @@ pub async fn run(config: Config, stop: impl Future<Output = ()>) -> std::io::Res
         queue: Queue::new(config.jobs),
         visitors: Arc::default(),
         small_jobs: Semaphore::new(2),
-        downloads: Semaphore::new(2),
+        downloads: Semaphore::new(DOWNLOADS),
         temp,
         stopping,
         config,
