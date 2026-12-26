@@ -18,6 +18,7 @@ use crate::desmos::{self, Graph};
 use crate::engine::types::{Event, Line, MAX_SECONDS, SR, STEPS_PER_SECOND, Song, Version};
 use crate::engine::{convert, dsp};
 use crate::limits::Slot;
+use crate::link;
 use crate::wire;
 use crate::ws::{self, Failure, Incoming, Kind, Outbox};
 
@@ -46,6 +47,12 @@ struct Upload {
     got: u64,
     size: u64,
     order: Order,
+}
+
+/// Where the sound comes from.
+enum Source {
+    File(Temp),
+    Link(String),
 }
 
 /// What to convert, and the right to do it.
@@ -134,12 +141,12 @@ impl Session {
             Some("convert") => {
                 self.cancel().await;
                 *self.result.lock().unwrap() = None;
-                match self.begin(&message) {
-                    Ok(upload) => {
-                        self.unwanted = 0;
-                        self.upload = Some(upload);
-                        self.outbox.set_busy(true);
-                    }
+                let begun = match message["link"].as_str() {
+                    Some(link) => self.begin_link(link, &message),
+                    None => self.begin_upload(&message),
+                };
+                match begun {
+                    Ok(()) => self.outbox.set_busy(true),
                     Err(problem) => self.complain("convert", &problem),
                 }
             }
@@ -160,15 +167,39 @@ impl Session {
         self.outbox.push(Kind::Text, wire::error(about, problem));
     }
 
-    /// Checks a request to convert and makes room for its file.
-    fn begin(&self, message: &Value) -> Result<Upload, String> {
+    fn begin_link(&mut self, link: &str, message: &Value) -> Result<(), String> {
+        link::check(link)?;
+        let order = self.order(String::new(), message)?;
+        self.start(Source::Link(link.into()), order);
+        Ok(())
+    }
+
+    /// Makes room for a file.
+    fn begin_upload(&mut self, message: &Value) -> Result<(), String> {
+        let most = self.app.config.max_upload_mb;
+        let name = message["name"].as_str().ok_or(CONFUSED)?;
+        let size = message["size"].as_u64().ok_or(CONFUSED)?;
+        if size == 0 {
+            return Err("This file is empty".into());
+        }
+        if size > most << 20 {
+            return Err(format!("This file is too big. The limit is {most} MB."));
+        }
+        let order = self.order(title_of(name), message)?;
+        let temp = Temp::new(&self.app.temp);
+        let file = File::create(&temp.0).map_err(|_| FAILED)?;
+        self.unwanted = 0;
+        self.upload = Some(Upload { file, temp, got: 0, size, order });
+        Ok(())
+    }
+
+    /// Checks a request to convert and whether this visitor may make it.
+    fn order(&self, title: String, message: &Value) -> Result<Order, String> {
         let config = &self.app.config;
         let number = |name: &str| match &message[name] {
             Value::Null => Ok(None),
             value => value.as_f64().map(Some).ok_or(CONFUSED),
         };
-        let name = message["name"].as_str().ok_or(CONFUSED)?;
-        let size = message["size"].as_u64().ok_or(CONFUSED)?;
         let start = number("start")?.unwrap_or(0.0).max(0.0);
         let seconds = number("duration")?.unwrap_or(MAX_SECONDS);
         let keep = number("keep")?;
@@ -178,12 +209,6 @@ impl Session {
         if keep.is_some_and(|k| !(0.1..=1.0).contains(&k)) {
             return Err("The range to keep must be between 0.1 and 1".into());
         }
-        if size == 0 {
-            return Err("This file is empty".into());
-        }
-        if size > config.max_upload_mb << 20 {
-            return Err(format!("This file is too big. The limit is {} MB.", config.max_upload_mb));
-        }
         if self.app.queue.waiting() >= config.max_queue {
             return Err("Too many people are converting right now. Try again in a few minutes.".into());
         }
@@ -192,10 +217,13 @@ impl Session {
         if !self.app.visitors.allow(self.ip, config.conversions_per_hour, |v| &mut v.conversions) {
             return Err("You have converted many songs in the last hour. Try again later.".into());
         }
-        let temp = Temp::new(&self.app.temp);
-        let file = File::create(&temp.0).map_err(|_| FAILED)?;
-        let order = Order { title: title_of(name), part: Part { start, seconds }, keep, _slot: slot };
-        Ok(Upload { file, temp, got: 0, size, order })
+        Ok(Order { title, part: Part { start, seconds }, keep, _slot: slot })
+    }
+
+    fn start(&mut self, source: Source, order: Order) {
+        let cancel = Arc::<Cancel>::default();
+        let work = work(self.app.clone(), self.outbox.clone(), self.result.clone(), cancel.clone(), source, order);
+        self.job = Some(Job { cancel, task: tokio::spawn(work) });
     }
 
     /// Stores a piece of the file and starts converting after the last. False if there is far too much.
@@ -220,9 +248,7 @@ impl Session {
         if upload.got == upload.size
             && let Some(Upload { temp, order, .. }) = self.upload.take()
         {
-            let cancel = Arc::<Cancel>::default();
-            let work = work(self.app.clone(), self.outbox.clone(), self.result.clone(), cancel.clone(), temp, order);
-            self.job = Some(Job { cancel, task: tokio::spawn(work) });
+            self.start(Source::File(temp), order);
         }
         true
     }
@@ -275,7 +301,11 @@ impl Session {
 fn title_of(name: &str) -> String {
     let name = name.rsplit(['/', '\\']).next().unwrap_or("");
     let stem = Path::new(name).file_stem().map(|s| s.to_string_lossy()).unwrap_or_default();
-    let title: String = stem.chars().filter(|c| !c.is_control()).take(80).collect();
+    clean_title(&stem)
+}
+
+fn clean_title(text: &str) -> String {
+    let title: String = text.chars().filter(|c| !c.is_control()).take(80).collect();
     if title.trim().is_empty() { "Song".into() } else { title }
 }
 
@@ -306,9 +336,25 @@ async fn work(
     outbox: Arc<Outbox>,
     result: Arc<Mutex<Option<Arc<Finished>>>>,
     cancel: Arc<Cancel>,
-    file: Temp,
-    order: Order,
+    source: Source,
+    mut order: Order,
 ) {
+    let file = match source {
+        Source::File(file) => file,
+        Source::Link(link) => match download(&app, &outbox, &cancel, &link).await {
+            Ok((file, title)) => {
+                order.title = clean_title(&title);
+                file
+            }
+            Err(problem) => {
+                if !cancel.is_set() {
+                    outbox.push(Kind::Text, wire::error("convert", &problem));
+                    outbox.set_busy(false);
+                }
+                return;
+            }
+        },
+    };
     let mut ticket = app.queue.join();
     tokio::select! {
         _ = ticket.turn(|ahead| outbox.push(Kind::Waiting, wire::waiting(ahead))) => {}
@@ -343,6 +389,23 @@ async fn work(
     tokio::join!(song, original);
     outbox.set_busy(false);
     give_memory_back();
+}
+
+async fn download(app: &App, outbox: &Outbox, cancel: &Cancel, link: &str) -> Result<(Temp, String), String> {
+    let _turn = tokio::select! {
+        turn = app.downloads.acquire() => turn,
+        _ = cancel.wait() => return Err("Cancelled".into()),
+    };
+    outbox.push(Kind::Text, wire::progress(0.0, "Finding the video"));
+    let limits = link::Limits { program: &app.config.yt_dlp, folder: &app.temp, max_mb: app.config.max_upload_mb };
+    let mut shown = 0.0;
+    let report = |done: f64| {
+        if done >= shown + 0.01 {
+            shown = done;
+            outbox.push(Kind::Text, wire::progress(done as f32, "Downloading the sound"));
+        }
+    };
+    link::fetch(link, &limits, cancel, report).await
 }
 
 /// Gives the song and the message about it, written here to keep that work off the network's thread.

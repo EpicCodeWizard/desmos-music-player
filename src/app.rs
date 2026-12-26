@@ -27,6 +27,7 @@ pub struct Config {
     /// Believe the address headers. Anyone can forge them unless a proxy sets them.
     pub trust_proxy: bool,
     pub desmos: String,
+    pub yt_dlp: String,
 }
 
 fn env<T: FromStr>(name: &str, default: T) -> T {
@@ -47,6 +48,7 @@ impl Config {
             saves_per_hour: env("MAX_SAVES_PER_HOUR", 10),
             trust_proxy: env("TRUST_PROXY", std::env::var_os("RAILWAY_ENVIRONMENT_ID").is_some() as u8) == 1,
             desmos: env("DESMOS_URL", "https://www.desmos.com".to_string()),
+            yt_dlp: env("YT_DLP", "yt-dlp".to_string()),
         }
     }
 }
@@ -57,6 +59,7 @@ pub struct App {
     pub visitors: Arc<Visitors>,
     /// Simulated sounds and saves being made.
     pub small_jobs: Semaphore,
+    pub downloads: Semaphore,
     pub temp: PathBuf,
     pub stopping: watch::Receiver<bool>,
 }
@@ -73,6 +76,7 @@ pub async fn run(config: Config, stop: impl Future<Output = ()>) -> std::io::Res
         queue: Queue::new(config.jobs),
         visitors: Arc::default(),
         small_jobs: Semaphore::new(2),
+        downloads: Semaphore::new(2),
         temp,
         stopping,
         config,

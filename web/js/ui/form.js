@@ -39,16 +39,16 @@ function swap() {
 
 function showFile() {
   const file = $('file').files[0];
-  $('fileName').textContent = file?.name ?? 'Choose or drop a file';
+  $('fileName').textContent = file?.name ?? 'Or choose or drop a file';
   $('fileNote').textContent = file ? 'Choose or drop another to change it' : 'Any audio or video';
 }
 
 /** Returns what the form holds, or null after pointing at what is wrong. */
 export function readForm() {
-  const file = $('file').files[0];
-  if (!file) {
-    $('problem').textContent = 'Choose a file first.';
-    $('file').focus();
+  const file = $('file').files[0], link = file ? undefined : $('videoLink').value.trim();
+  if (!file && !/^https?:\/\/\S+$/i.test(link)) {
+    $('problem').textContent = link ? 'This is not a link. It should start with https://' : 'Paste a video link or choose a file first.';
+    $('videoLink').focus();
     return null;
   }
   const { start, duration, box } = readTimes();
@@ -57,17 +57,26 @@ export function readForm() {
     box.focus();
     return null;
   }
-  return { file, start, duration, keep: $('keep').value ? +$('keep').value : undefined };
+  return { file, link, start, duration, keep: $('keep').value ? +$('keep').value : undefined };
 }
 
-export function setUpForm({ onFile, onSubmit }) {
+export function setUpForm({ onSource, onSubmit }) {
   const changed = () => {
     showFile();
     if (!$('file').files.length) return;
+    $('videoLink').value = '';
     $('problem').textContent = '';
-    onFile();
+    onSource();
   };
   $('file').addEventListener('change', changed);
+  // whichever was given last is used, and the other is emptied
+  $('videoLink').addEventListener('input', () => {
+    if (!$('videoLink').value) return;
+    $('file').value = '';
+    showFile();
+    $('problem').textContent = '';
+    onSource();
+  });
   showFile();
 
   // a file dropped beside the box would otherwise open in the tab

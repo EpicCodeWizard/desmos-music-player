@@ -168,8 +168,8 @@ async fn read_samples(stream: Option<impl AsyncRead + Unpin>, samples: &mut Vec<
     Ok(())
 }
 
-/// Keeps the end of the errors, but reads all of them so that ffmpeg never waits.
-async fn read_complaint(mut stream: impl AsyncRead + Unpin) -> io::Result<Vec<u8>> {
+/// Keeps the end of the errors, but reads all of them so that the program never waits.
+pub async fn read_complaint(mut stream: impl AsyncRead + Unpin) -> io::Result<Vec<u8>> {
     let mut text = Vec::new();
     while stream.read_buf(&mut text).await? > 0 {
         let extra = text.len().saturating_sub(4096);

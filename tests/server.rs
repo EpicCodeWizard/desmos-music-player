@@ -464,6 +464,8 @@ fn bad_messages() -> Test {
         (json!({"duration": 161}), "The duration must be between 0.1 and 160 seconds"),
         (json!({"keep": 0}), "The range to keep must be between 0.1 and 1"),
         (json!({"size": 0}), "This file is empty"),
+        (json!({"link": "file:///etc/passwd"}), "This is not a link. It should start with https://"),
+        (json!({"link": "ytsearch:cats"}), "This is not a link. It should start with https://"),
         (json!({"size": 20_971_521}), "This file is too big. The limit is 20 MB."),
         (json!({"size": u64::MAX}), "This file is too big. The limit is 20 MB."),
     ] {

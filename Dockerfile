@@ -25,7 +25,6 @@ RUN tar xf ffmpeg.tar.xz --strip-components=1 \
  && strip ffmpeg \
  && install -D ffmpeg /out/usr/bin/ffmpeg \
  && install -D -m 644 /etc/ssl/certs/ca-certificates.crt /out/etc/ssl/certs/ca-certificates.crt \
- && mkdir -m 1777 /out/tmp \
  && /out/usr/bin/ffmpeg -hide_banner -version
 
 # ---- app: static glibc, whose sin/exp/memcpy pick AVX2/FMA versions at run time (musl's do not) ----
@@ -44,10 +43,17 @@ RUN find src -name '*.rs' -exec touch {} + \
  && cargo build --release --locked --bin player \
  && install -D target/x86_64-unknown-linux-gnu/release/player /out/player && ls -l /out/player
 
-# ---- final: two programs, CA certificates and /tmp ----
-FROM scratch
+# ---- final: the server, ffmpeg, and yt-dlp with Deno, which YouTube's player code needs ----
+FROM alpine:3.25.1
+# sites change often: when links stop working, raise this version
+RUN apk add --no-cache deno python3 \
+ && python3 -m venv /opt/yt-dlp \
+ && /opt/yt-dlp/bin/pip install --no-cache-dir --only-binary :all: 'yt-dlp[default]==2026.12.12' \
+ && /opt/yt-dlp/bin/python -m pip uninstall -y pip \
+ && ln -s /opt/yt-dlp/bin/yt-dlp /usr/bin/yt-dlp
 COPY --from=ffmpeg /out/ /
 COPY --from=app /out/player /player
-ENV PATH=/usr/bin
+ENV PATH=/usr/bin:/bin HOME=/tmp DENO_DIR=/tmp/deno DENO_NO_UPDATE_CHECK=1 PYTHONDONTWRITEBYTECODE=1
 USER 65532:65532
+RUN deno --version && yt-dlp --version && ffmpeg -hide_banner -version | head -1
 ENTRYPOINT ["/player"]

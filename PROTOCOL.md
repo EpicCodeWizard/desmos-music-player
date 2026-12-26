@@ -1,6 +1,6 @@
 # WebSocket protocol (`/ws`)
 
-One socket per page, opened when a file is chosen. Text frames are JSON, binary frames start with a type byte.
+One socket per page, opened when a link or a file is given. Text frames are JSON, binary frames start with a type byte.
 All numbers in binary frames are little endian.
 
 ## Page to server
@@ -8,6 +8,7 @@ All numbers in binary frames are little endian.
 - `{"type":"convert","name":"song.mp3","size":123,"start":0,"duration":30,"keep":0.5}`
   then the file as binary frames of raw bytes (no type byte), in order, until `size` bytes are sent.
   `duration` and `keep` may be missing. Sending `convert` again replaces the last song.
+- `{"type":"convert","link":"https://...","start":0,"duration":30,"keep":0.5}` has the server get the sound of an online video. No bytes follow.
 - `{"type":"sound","version":1,"detail":70}` asks for the simulated sound and the equations.
 - `{"type":"save","version":1,"detail":70}` saves that graph to Desmos as a snapshot. The server builds the graph; the page never sends one.
 - `{"type":"cancel"}`

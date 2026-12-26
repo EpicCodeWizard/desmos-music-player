@@ -6,11 +6,13 @@ A web app that turns a song into a Desmos graph you can hear, played by the Desm
 
 Try it at <https://whydoesmygraph.wtf>.
 
-You drop in any audio or video file. The server finds the tune, draws it as a line, and gives you a Desmos link with the right viewport and the audio settings in a note at the top.
+You paste a video link or drop in any audio or video file. The server finds the tune, draws it as a line, and gives you a Desmos link with the right viewport and the audio settings in a note at the top.
 
 ## Install
 
 You need Rust and `ffmpeg` on your PATH. It is tested with Rust 1.97 and 1.100.
+
+Video links also need [yt-dlp](https://github.com/yt-dlp/yt-dlp) and Deno or Node.js. The Dockerfile sets all of this up.
 
 ```sh
 cargo build --release
@@ -30,7 +32,7 @@ Open <http://127.0.0.1:5002>, choose a file, and press Convert.
 
 ## Usage
 
-1. Choose a file. Set **Start at** and **Stop at** if you only want a part. The limit is 160 seconds.
+1. Paste a video link, such as a YouTube one, or choose a file. Set **Start at** and **Stop at** if you only want a part. The limit is 160 seconds.
 2. Pick a version. One line is the tune alone, and more lines add harmony.
 3. Move the Detail slider. 0% is one flat line and 100% is every note that was found.
 4. Press Get Desmos link, open the link, and follow the note at the top of the graph.
@@ -43,13 +45,14 @@ If you would rather not save anything, open **Do it yourself** on the page for t
 
 Desmos's Audio Trace reads the height of a graph as pitch: `330 * 2^height` Hz, where 0 is the bottom of the screen and 1 is the top. A whole song has to fit in that one octave.
 
-1. `ffmpeg` decodes the file to 44.1 kHz mono.
-2. A Fourier transform measures 440 pitch bins, 100 times a second.
-3. A non-negative fit explains each moment as a mix of notes with overtones.
-4. A shortest-path search traces the tune through the notes that were just struck. It runs hundreds of times with different settings.
-5. The best 24 readings are played as Desmos would play them, and the program checks how much of the tune it can find again in that sound.
-6. Harmony lines are added for as long as the recording has real harmony, up to 6 lines.
-7. The result becomes one `polygon` per line, which dips below the screen to rest.
+1. For a link, `yt-dlp` downloads the best audio the site has, without converting it.
+2. `ffmpeg` decodes the file to uncompressed 44.1 kHz mono.
+3. A Fourier transform measures 440 pitch bins, 100 times a second.
+4. A non-negative fit explains each moment as a mix of notes with overtones.
+5. A shortest-path search traces the tune through the notes that were just struck. It runs hundreds of times with different settings.
+6. The best 24 readings are played as Desmos would play them, and the program checks how much of the tune it can find again in that sound.
+7. Harmony lines are added for as long as the recording has real harmony, up to 6 lines.
+8. The result becomes one `polygon` per line, which dips below the screen to rest.
 
 It is signal processing only. There are no trained models, and the same file always gives the same graph.
 
@@ -122,11 +125,14 @@ Every setting is an environment variable.
 | `MAX_CONVERSIONS_PER_HOUR` | 30 | Per visitor |
 | `MAX_SAVES_PER_HOUR` | 10 | Desmos links per visitor |
 | `TRUST_PROXY` | 1 on Railway, else 0 | Read the visitor's address from proxy headers |
+| `YT_DLP` | `yt-dlp` | The yt-dlp program |
 | `DESMOS_URL` | `https://www.desmos.com` | Where graphs are saved |
 
-Uploads go to a temporary file that is deleted after the conversion, or when the visitor leaves.
+Uploads and downloads go to a temporary file that is deleted after the conversion, or when the visitor leaves.
 
-The [Dockerfile](Dockerfile) builds a small audio-only `ffmpeg` and the server into an image with nothing else in it.
+The [Dockerfile](Dockerfile) builds the server and a small audio-only `ffmpeg`, and adds yt-dlp and Deno. Those two run only while a link is downloading.
+
+Some sites, YouTube included, refuse downloads from data centers at times. The page then asks for a file instead.
 
 ## Contributing
 

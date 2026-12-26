@@ -7,7 +7,7 @@ import { setUpGraph } from './ui/graph.js';
 import { loadOriginal, setUpPlayers } from './ui/players.js';
 import { hideResult, setUpResults, showAnswer, showOffline, showResult } from './ui/results.js';
 import { setUpExport } from './ui/export.js';
-import { close, connected, listen, open, send, upload } from './net/socket.js';
+import { close, connected, fetchLink, listen, open, send, upload } from './net/socket.js';
 
 const DROPPED = 'The connection to the server was lost. Press Convert to try again.';
 
@@ -46,7 +46,7 @@ async function run() {
   $('problem').textContent = '';
   const input = readForm();
   if (!input) return;
-  const { file, ...options } = input;
+  const { file, link, ...options } = input;
   setBusy(true);
   hideResult();
   startProgress();
@@ -54,7 +54,10 @@ async function run() {
   try {
     const song = await new Promise((resolve, reject) => {
       const mine = job = { resolve, reject };
-      upload(file, options, sent => { if (job === mine && !mine.heard) showProgress(sent, 'Uploading your file'); })
+      const sending = link
+        ? fetchLink(link, options)
+        : upload(file, options, sent => { if (job === mine && !mine.heard) showProgress(sent, 'Uploading your file'); });
+      sending
         .then(() => { if (job === mine && !mine.heard) showProgress(0, 'Waiting for the server'); })
         .catch(reject);
     });
@@ -85,7 +88,7 @@ function cancel() {
 
 listen(receive, drop);
 setUpTooltips();
-setUpForm({ onFile: () => { if (!connected()) open(); }, onSubmit: run });
+setUpForm({ onSource: () => { if (!connected()) open(); }, onSubmit: run });
 $('cancel').addEventListener('click', cancel);
 setUpGraph();
 setUpPlayers();

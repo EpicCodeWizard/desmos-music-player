@@ -20,11 +20,21 @@
 <main>
   <form id="form" class="sheet" novalidate>
     <noscript><p class="problem">This page needs JavaScript.</p></noscript>
-    <input id="file" type="file" class="hidden-input">
-    <label for="file" id="drop">
-      <span id="fileName">Choose or drop a file</span>
-      <span id="fileNote">Any audio or video</span>
-    </label>
+    <div>
+      <div class="label-row">
+        <label for="videoLink">Video Link (ex. YouTube)</label>
+        <button type="button" class="help" aria-label="Help: video link" data-help="The server gets the best sound the site has. Live and private videos don't work. If a site refuses, choose a file instead.">?</button>
+      </div>
+      <input id="videoLink" type="url" inputmode="url" autocomplete="off" spellcheck="false" maxlength="2000" placeholder="https://" aria-describedby="problem">
+    </div>
+
+    <div>
+      <input id="file" type="file" class="hidden-input" aria-describedby="problem">
+      <label for="file" id="drop">
+        <span id="fileName">Or choose or drop a file</span>
+        <span id="fileNote">Any audio or video</span>
+      </label>
+    </div>
 
     <div class="times">
       <div>
@@ -34,7 +44,7 @@
       <div>
         <div class="label-row">
           <label for="end" id="endLabel">Stop at</label>
-          <button type="button" class="help" aria-label="Help: where to stop" data-help="Leave this empty to go to the end of the file. At most 160 seconds are used.">?</button>
+          <button type="button" class="help" aria-label="Help: where to stop" data-help="Leave this empty to go to the end. At most 160 seconds are used.">?</button>
         </div>
         <div class="unit"><input id="end" type="number" inputmode="decimal" min="0" step="any" aria-describedby="timeProblem"><span>seconds</span></div>
         <button id="swap" type="button" class="text-button">Use Duration</button>
@@ -58,7 +68,7 @@
 
     <div class="convert">
       <button id="go" class="button main">Convert</button>
-      <button type="button" class="help" aria-label="Help: converting" data-help="Your file is sent to the server, which does the work and deletes it right after.">?</button>
+      <button type="button" class="help" aria-label="Help: converting" data-help="The server does the work, and deletes your file or the video's sound right after.">?</button>
       <p id="problem" class="problem" role="alert"></p>
     </div>
   </form>

@@ -4,6 +4,7 @@ pub mod desmos;
 pub mod engine;
 mod http;
 mod limits;
+mod link;
 mod session;
 mod wire;
 mod ws;

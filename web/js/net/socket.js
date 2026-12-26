@@ -102,15 +102,25 @@ export function send(message) {
   if (connected()) link.ws.send(JSON.stringify(message));
 }
 
-/** Sends a file in slices, never holding more than one of them here. */
-export async function upload(file, options, report) {
+/** Starts a song on a fresh connection. Gives it, or nothing if it was replaced meanwhile. */
+async function begin(message) {
   open();
   const mine = link;
   if (!await mine.ready) throw Error(UNREACHABLE);
   if (link !== mine) return;
-  const { ws } = mine;
   mine.used = true;
-  send({ type: 'convert', name: file.name, size: file.size, ...options });
+  send({ type: 'convert', ...message });
+  return mine;
+}
+
+/** Has the server get the sound of an online video. */
+export const fetchLink = (address, options) => begin({ link: address, ...options });
+
+/** Sends a file in slices, never holding more than one of them here. */
+export async function upload(file, options, report) {
+  const mine = await begin({ name: file.name, size: file.size, ...options });
+  if (!mine) return;
+  const { ws } = mine;
   const tell = sent => report(Math.max(0, sent - ws.bufferedAmount) / file.size);
   for (let sent = 0; sent < file.size;) {
     let slice;

@@ -30,7 +30,7 @@
 .unit input { padding-right: 78px; appearance: textfield; }
 .unit input::-webkit-inner-spin-button { display: none; }
 
-.unit input, select {
+.unit input, #videoLink, select {
   width: 100%;
   height: 42px;
   margin-top: 4px;
@@ -40,7 +40,7 @@
   border-radius: 4px;
 }
 .unit span { top: 13px; }
-select { padding-right: 8px; }
+select, #videoLink { padding-right: 8px; }
 [aria-invalid=true] { border-color: var(--red) !important; box-shadow: inset 0 0 0 1px var(--red); }
 
 .convert { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px 10px; }
