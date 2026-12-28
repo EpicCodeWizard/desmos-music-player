@@ -76,7 +76,7 @@ pub fn build_graph(title: &str, lines: &[Line], seconds: f64, volume: f64) -> Gr
     let percent = (volume * 100.0 + 0.5).floor();
     let note = format!(
         "{title}\n\nAUDIO SETTINGS\nSpeed: {speed}\nVolume: {percent}%\n\n\
-         HOW TO PLAY\n1. Click the line under this note.\n2. Press Alt+T to turn on Audio Trace.\n\
+         HOW TO PLAY\n1. Click the line under this note.\n2. Press Alt+T (Option+T on a Mac) to turn on Audio Trace.\n\
          3. Set the speed and volume above.\n4. Press Hear Graph. Do not zoom or move the graph."
     );
     let mut state = format!(
